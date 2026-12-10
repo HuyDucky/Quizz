@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizMaster Pro — Lofi Chill & Boss Raid Edition</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<!-- ULTI CUT-IN OVERLAY (SUPER ART / LIMIT BREAK) -->
+  <div id="ultiCutin" class="ulti-cutin">
+    <div class="ulti-cutin-inner">
+      <div id="ultiSubText" class="ulti-sub">⚡ SUPER ART / LIMIT BREAK ⚡</div>
+      <div id="ultiBannerText" class="ulti-title">TEMPEST DRAW</div>
+      <div id="ultiDescText" class="ulti-desc">Tuyệt kỹ chuỗi 5 — Phá khiên & Gây sát thương chí mạng!</div>
+    </div>
+  </div>
+
+
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar glass-strong">
+      <div class="brand" onclick="switchView('boss')">
+        <div class="brand-icon">✨</div>
+        <div>
+          <div class="brand-title">QuizMaster Pro</div>
+          <div class="brand-sub">Lofi Chill • Săn Boss • SM-2 Chuẩn</div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <select id="globalSubjectSelect" class="subject-select" onchange="onSubjectChange(this.value)"></select>
+      </div>
+
+      <div class="topbar-right">
+        <div class="stat-pill pill-coin" title="Xu học tập (dùng mua Skin & Hiệu ứng trong Kho Đồ)">
+          🪙 <span id="topCoins">0</span> Xu
+        </div>
+        <div class="stat-pill pill-streak" title="Chuỗi ngày học liên tiếp">
+          🔥 <span id="topStreak">0</span> Ngày
+        </div>
+        <div class="stat-pill pill-lv" title="Cấp độ học viên">
+          ⭐ LV <span id="topLevel">1</span>
+        </div>
+
+        <button class="topbar-solo-btn" onclick="openSoloRoomQuick()" title="Tạo phòng Solo 1v1 cùng bạn bè (Mã PIN 5 số)">
+          🎮 Phòng Solo
+        </button>
+
+        <button class="icon-btn" id="btnPomodoroTop" onclick="togglePomodoro()" title="Đồng hồ Pomodoro (25:00)" style="width:auto;padding:0 10px;font-size:12px;font-weight:800;gap:4px;display:inline-flex;">
+          🍅 <span id="pomoLabel">25:00</span>
+        </button>
+
+        <div class="dropdown-wrap">
+          <button class="icon-btn" onclick="toggleThemeMenu(event)" title="Đổi màu giao diện">🎨</button>
+          <div id="themeMenu" class="dropdown-menu glass-strong">
+            <button class="dropdown-item" data-th="light" onclick="setTheme('light')">☀️ Lofi Pastel (Mặc định)</button>
+            <button class="dropdown-item" data-th="sakura" onclick="setTheme('sakura')">🌸 Hồng Anh Đào</button>
+            <button class="dropdown-item" data-th="mint" onclick="setTheme('mint')">🌿 Xanh Bạc Hà</button>
+            <button class="dropdown-item" data-th="sepia" onclick="setTheme('sepia')">📜 Giấy Dịu Mắt</button>
+            <button class="dropdown-item" data-th="dark" onclick="setTheme('dark')">🌙 Đêm Lofi (Dark)</button>
+          </div>
+        </div>
+
+        <button class="icon-btn" onclick="openSettingsModal()" title="Cài đặt">⚙️</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+      <!-- LEFT GLASS SIDEBAR -->
+      <aside class="sidebar glass">
+        <button class="nav-item" id="nav-dashboard" onclick="switchView('dashboard')">📊 Thống Kê</button>
+        <button class="nav-item" id="nav-practice" onclick="switchView('practice')">🎯 Ôn Tập <span class="nav-badge" id="badgeDue">0</span></button>
+        <button class="nav-item active" id="nav-boss" onclick="switchView('boss')">⚔️ Săn Boss</button>
+        <button class="nav-item" id="nav-pvp" onclick="switchView('pvp')">🥊 Đấu 1v1 <span class="nav-badge" style="background:rgba(244,63,94,0.16);color:#e11d48;">PvP</span></button>
+        <button class="nav-item" id="nav-theory" onclick="switchView('theory')">📘 Lý Thuyết <span class="nav-badge" id="badgeTheory">0</span></button>
+        <button class="nav-item" id="nav-flashcard" onclick="switchView('flashcard')">🗂️ Flashcard</button>
+        <button class="nav-item" id="nav-exam" onclick="switchView('exam')">📝 Thi Thử</button>
+        <button class="nav-item" id="nav-bank" onclick="switchView('bank')">📤 Ngân Hàng Đề</button>
+        <button class="nav-item" id="nav-shop" onclick="switchView('shop')">🎒 Kho Đồ</button>
+
+        <div class="sidebar-quest">
+          <div style="font-weight:800;display:flex;justify-content:space-between;">
+            <span>🎯 Nhiệm vụ hôm nay</span>
+            <span id="questRewardLbl" style="color:#d97706;">+50 Xu</span>
+          </div>
+          <div id="questDesc" class="subtext" style="margin-top:4px;">Trả lời đúng 10 câu (0/10)</div>
+          <div class="quest-bar"><div id="questFill" class="quest-fill" style="width:0%"></div></div>
+        </div>
+      </aside>
+
+      <!-- CONTENT VIEWS -->
+      <main class="main-area">
+
+        <!-- ================================================================
+             VIEW 1: THỐNG KÊ (DASHBOARD)
+             ================================================================ -->
+        <section id="view-dashboard" class="view-section">
+          <div class="glass card">
+            <div class="section-head">
+              <div>
+                <h2 class="h2">📊 Tổng Quan Học Tập</h2>
+                <p class="subtext">Theo dõi tiến độ ghi nhớ SM-2, chuỗi ngày học và các chủ đề cần ưu tiên</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" onclick="switchView('boss')">⚔️ Săn Boss ngay</button>
+                <button class="btn btn-glass btn-sm" onclick="switchView('practice')">🎯 Ôn câu đến hạn</button>
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-bottom:18px;">
+              <div class="card-sm" style="background:var(--card-inner);border:1px solid var(--glass-border);">
+                <div class="subtext">🔥 Chuỗi ngày học</div>
+                <div id="dashStreak" style="font-size:24px;font-weight:900;color:#ea580c;margin-top:4px;">0 ngày</div>
+              </div>
+              <div class="card-sm" style="background:var(--card-inner);border:1px solid var(--glass-border);">
+                <div class="subtext">📅 Đến hạn SM-2</div>
+                <div id="dashDue" style="font-size:24px;font-weight:900;color:var(--accent);margin-top:4px;">0 câu</div>
+              </div>
+              <div class="card-sm" style="background:var(--card-inner);border:1px solid var(--glass-border);">
+                <div class="subtext">🎯 Độ chính xác</div>
+                <div id="dashAcc" style="font-size:24px;font-weight:900;color:var(--success);margin-top:4px;">0%</div>
+              </div>
+              <div class="card-sm" style="background:var(--card-inner);border:1px solid var(--glass-border);">
+                <div class="subtext">👾 Boss đã hạ</div>
+                <div id="dashBossKills" style="font-size:24px;font-weight:900;color:var(--accent-2);margin-top:4px;">0</div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="card-sm" style="background:var(--card-inner);border:1px solid var(--glass-border);">
+                <div style="font-weight:800;margin-bottom:4px;">📈 Hoạt động 7 ngày qua</div>
+                <div class="subtext">Số lượt trả lời câu hỏi mỗi ngày</div>
+                <div id="dashChart" class="chart-wrap"></div>
+              </div>
+              <div class="card-sm" style="background:var(--card-inner);border:1px solid var(--glass-border);">
+                <div style="font-weight:800;margin-bottom:4px;">📚 Tiến độ ghi nhớ theo môn</div>
+                <div class="subtext">Tỷ lệ câu đã thuộc (SM-2 cấp ≥ 2)</div>
+                <div id="dashSubjects" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: ÔN TẬP QUIZ (SM-2 CHUẨN + 50:50 + GHI CHÚ + HOÀN TÁC)
+             ================================================================ -->
+        <section id="view-practice" class="view-section">
+          <div class="glass card">
+            <div class="section-head">
+              <div class="pill-tabs">
+                <button class="pill-tab active" id="pTab-due" onclick="setPracticeMode('due')">🧠 Đến hạn SM-2</button>
+                <button class="pill-tab" id="pTab-all" onclick="setPracticeMode('all')">📋 Toàn bộ môn</button>
+                <button class="pill-tab" id="pTab-wrong" onclick="setPracticeMode('wrong')">❌ Hay sai</button>
+                <button class="pill-tab" id="pTab-star" onclick="setPracticeMode('star')">⭐ Đánh dấu</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button class="btn btn-glass btn-sm" id="btnShuffleOpts" onclick="toggleShuffleOpts()">🔀 Trộn ABCD: TẮT</button>
+                <span id="pCounter" class="stat-pill">0 / 0</span>
+              </div>
+            </div>
+
+            <div id="practiceBody">
+              <div class="q-box">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <span id="pTopicBadge" class="stat-pill pill-lv" style="font-size:11px;">Chuyên đề</span>
+                    <span id="pSrsBadge" class="stat-pill" style="font-size:11px;">SM-2: Mới</span>
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-glass btn-sm" id="btnP5050" onclick="usePractice5050()">½ 50:50</button>
+                    <button class="btn btn-glass btn-sm" onclick="speakText(currentPracticeQ?.question)">🔊</button>
+                    <button class="btn btn-glass btn-sm" id="btnPStar" onclick="togglePracticeStar()">☆</button>
+                  </div>
+                </div>
+                <div id="pQuestionText" class="q-text">Đang tải câu hỏi...</div>
+              </div>
+
+              <div id="pOptionsGrid" class="options-grid"></div>
+
+              <div id="pFeedback" class="feedback-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong id="pFeedbackTitle" style="font-size:15px;">Chính xác!</strong>
+                  <span id="pSrsNext" class="stat-pill" style="font-size:11px;"></span>
+                </div>
+                <p id="pFeedbackExp" style="font-size:13.5px;margin-top:8px;line-height:1.55;"></p>
+
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                  <input id="pNoteInput" class="input" placeholder="✍️ Ghi chú / mẹo nhớ nhanh của riêng bạn..." style="font-size:12.5px;padding:8px 12px;">
+                  <button class="btn btn-glass btn-sm" onclick="savePracticeNote()">💾 Lưu</button>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.25);">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <span class="subtext" style="align-self:center;">Độ tự tin SM-2:</span>
+                    <button class="btn btn-glass btn-sm" onclick="overrideSM2('guess')">😅 Đoán bừa (10p)</button>
+                    <button class="btn btn-glass btn-sm" onclick="overrideSM2('unsure')">🤔 Hơi phân vân (1d)</button>
+                    <button class="btn btn-glass btn-sm" onclick="overrideSM2('certain')">😎 Chắc chắn</button>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn-glass btn-sm" onclick="movePractice(-1)">⬅ Trước</button>
+                    <button class="btn btn-primary btn-sm" onclick="movePractice(1)">Câu tiếp ➔</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="practiceEmpty" style="display:none;text-align:center;padding:42px 16px;">
+              <div style="font-size:44px;margin-bottom:8px;">🎉</div>
+              <h3 style="font-size:17px;font-weight:800;">Bạn đã hoàn thành danh sách ôn tập này!</h3>
+              <p class="subtext" style="margin:6px 0 16px;">Không còn câu nào tồn đọng. Bạn có thể chuyển sang Săn Boss hoặc ôn toàn bộ môn.</p>
+              <button class="btn btn-primary btn-sm" onclick="setPracticeMode('all')">📋 Ôn toàn bộ môn</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: SĂN BOSS (CHIBI ANIME BOSS RAID)
+             ================================================================ -->
+        <section id="view-boss" class="view-section active">
+          <div class="glass card">
+            <!-- BOSS ARENA -->
+            <div id="bossArena" class="boss-arena">
+              <div style="text-align:center;">
+                <span class="arena-badge">⚔️ CHẾ ĐỘ SĂN BOSS — KIẾM XU & XP</span>
+              </div>
+
+              <div class="pvp-hud" style="margin-bottom:6px;">
+                <div class="pvp-player-hud p1">
+                  <div class="pvp-name-row">
+                    <span class="pvp-tag p1">YOU</span>
+                    <span id="playerNameLbl">Học Viên</span>
+                    <span id="playerSkinBadge" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
+                  </div>
+                  <div class="pvp-hp-bar"><div id="playerHpBar" class="pvp-hp-fill p1" style="width:100%"></div></div>
+                  <div class="pvp-sub-bars"><span id="playerHpTxt">100 / 100 HP</span></div>
+                </div>
+
+                <div class="vs-circle">VS</div>
+
+                <div class="pvp-player-hud p2">
+                  <div class="pvp-name-row">
+                    <span class="pvp-tag p2">BOSS</span>
+                    <span id="bossNameLbl">Boss Môn Học</span>
+                  </div>
+                  <div class="pvp-hp-bar"><div id="bossHpBar" class="pvp-hp-fill p2" style="width:100%"></div></div>
+                  <div class="pvp-sub-bars"><span id="bossHpTxt">500 / 500 HP</span></div>
+                </div>
+              </div>
+
+              <div class="pfx-canvas-wrap" id="bossCanvasWrap">
+                <canvas id="bossPfxCanvas" class="pfx-canvas" width="320" height="180"></canvas>
+                <div class="pfx-engine-badge" id="bossEngineBadge">⏳ Đang kiểm tra pixelfx...</div>
+                <div class="pfx-skill-tag" id="bossP1SkillTag">⚔️ Chiêu: Dash Slash</div>
+                <div class="pfx-skill-tag right" id="bossEnemySkillTag">👾 Boss: Dark Orb</div>
+              </div>
+
+              <div class="arena-meta">
+                <span class="meta-chip">⏱ <span id="bossTimerTxt">20s</span></span>
+                <span class="meta-chip" style="color:#ea580c;">🔥 COMBO x<span id="bossComboTxt">0</span></span>
+                <div class="ulti-bar-wrap" title="Trả lời đúng 5 câu liên tiếp để tung Tuyệt kỹ gây 2.5x sát thương!">
+                  <span>⚡ Ulti:</span>
+                  <div class="ulti-dots" id="ultiDots">
+                    <span class="ulti-dot"></span><span class="ulti-dot"></span><span class="ulti-dot"></span><span class="ulti-dot"></span><span class="ulti-dot"></span>
+                  </div>
+                </div>
+                <button class="btn btn-glass btn-sm" onclick="resetBossBattle()" style="padding:4px 10px;">🔄 Đấu lại</button>
+              </div>
+            </div>
+
+            <!-- BOSS QUESTION -->
+            <div id="bossQuestionArea">
+              <div class="q-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span id="bossSubTag" class="stat-pill pill-lv" style="font-size:11px;">📚 Môn học</span>
+                  <span id="bossQNum" class="subtext" style="font-weight:700;">Câu 1</span>
+                </div>
+                <div id="bossQText" class="q-text">Đang triệu hồi Boss...</div>
+              </div>
+
+              <div id="bossOptionsGrid" class="options-grid"></div>
+
+              <div id="bossFeedback" class="feedback-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong id="bossFbTitle"></strong>
+                  <button class="btn btn-primary btn-sm" onclick="nextBossQuestion()">Đòn tiếp theo ⚔️</button>
+                </div>
+                <p id="bossFbExp" style="font-size:13px;margin-top:6px;line-height:1.5;"></p>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-glass btn-sm" id="btnBoss5050" onclick="useBoss5050()">🪄 50:50 (-10 Xu)</button>
+                  <button class="btn btn-glass btn-sm" onclick="useBossHeal()">💚 Hồi 30 HP (-15 Xu)</button>
+                </div>
+                <button class="btn btn-glass btn-sm" onclick="nextBossQuestion()">Bỏ qua ➔</button>
+              </div>
+            </div>
+
+            <!-- BOSS VICTORY / DEFEAT -->
+            <div id="bossResultArea" style="display:none;text-align:center;padding:34px 16px;">
+              <div id="bossResultIcon" style="font-size:56px;">🏆</div>
+              <h3 id="bossResultTitle" style="font-size:22px;font-weight:900;margin-top:8px;">Chiến Thắng!</h3>
+              <p id="bossResultDesc" class="subtext" style="margin:8px 0 18px;font-size:14px;"></p>
+              <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="resetBossBattle()">⚔️ Thách đấu tiếp</button>
+                <button class="btn btn-glass" onclick="switchView('shop')">🎒 Vào Kho Đồ mua Skin</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ================================================================
+             VIEW 3B: ĐẤU TRƯỜNG SOLO 1V1 & TẠO PHÒNG CÙNG BẠN BÈ
+             ================================================================ -->
+        <section id="view-pvp" class="view-section">
+          <div class="glass card">
+            <!-- SETUP & ROOM MENU -->
+            <div id="pvpLobbyBox" style="display:flex;flex-direction:column;gap:16px;">
+              <div class="section-head" style="margin-bottom:4px;">
+                <div>
+                  <h2 class="h2">🥊 Đấu Trường Solo 1v1 & Phòng Bạn Bè</h2>
+                  <p class="subtext">Trả lời đúng để điều khiển nhân vật tung chiêu • Chuỗi 3 bật khiên <b>🛡️ BLOCK</b> • Chuỗi 5 kích hoạt <b>⚡ SUPER ART</b>!</p>
+                </div>
+              </div>
+
+              <div class="pill-tabs">
+                <button class="pill-tab active" id="pvpModeBtn-online" onclick="selectPvpMode('online')">🌐 Tạo Phòng Solo Online (PIN 5 số)</button>
+                <button class="pill-tab" id="pvpModeBtn-split" onclick="selectPvpMode('split')">🖥️ 2 Người chung 1 máy (Giống Video)</button>
+                <button class="pill-tab" id="pvpModeBtn-bot" onclick="selectPvpMode('bot')">🤖 Luyện Solo vs Bot AI</button>
+              </div>
+
+              <!-- ONLINE ROOM CONFIG (LIKE ORIGINAL watch.html + PIXELFX COMBAT) -->
+              <div id="pvpOnlineConfig" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="card-sm" style="background:var(--card-inner);border:1px solid var(--glass-border);display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div>
+                    <label class="subtext" style="font-weight:700;display:block;margin-bottom:4px;">Tên chiến binh của bạn:</label>
+                    <input id="pvpOnlineMyName" class="input" maxlength="16" placeholder="Nhập tên hiển thị...">
+                  </div>
+                  <div>
+                    <label class="subtext" style="font-weight:700;display:block;margin-bottom:4px;">Chọn nhân vật ra trận:</label>
+                    <select id="pvpOnlineMySkin" class="select"></select>
+                  </div>
+                </div>
+
+                <!-- Menu Create / Join -->
+                <div id="pvpOnlineMenuGrid" class="grid-2">
+                  <!-- HOST CREATE ROOM -->
+                  <div class="card-sm" style="background:var(--card-inner);border:1.5px solid rgba(99,102,241,0.4);display:flex;flex-direction:column;gap:10px;">
+                    <div style="font-weight:900;color:var(--accent);font-size:14.5px;">👑 Tạo phòng Solo (Bạn làm chủ phòng)</div>
+                    <div>
+                      <label class="subtext" style="font-weight:700;display:block;margin-bottom:4px;">Chọn bộ đề / môn học:</label>
+                      <select id="pvpRoomSubSelect" class="select"></select>
+                    </div>
+                    <div class="grid-2" style="gap:8px;">
+                      <div>
+                        <label class="subtext" style="font-weight:700;display:block;margin-bottom:4px;">Thể thức đấu:</label>
+                        <select id="pvpOnlineStyle" class="select" style="font-size:12.5px;">
+                          <option value="race">⚡ Đua tốc độ (Chung 1 câu, ai nhanh hơn đánh)</option>
+                          <option value="rush">🔥 Liên hoàn tự do (Giống video ASTRA vs GALE)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="subtext" style="font-weight:700;display:block;margin-bottom:4px;">Thanh máu (HP):</label>
+                        <select id="pvpRoomHp" class="select" style="font-size:12.5px;">
+                          <option value="800">800 HP (Nhanh)</option>
+                          <option value="1000" selected>1000 HP (Chuẩn)</option>
+                          <option value="1500">1500 HP (Đấu dài)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="grid-2" style="gap:8px;">
+                      <div>
+                        <label class="subtext" style="font-weight:700;display:block;margin-bottom:4px;">Thời gian/câu (Đua tốc độ):</label>
+                        <select id="pvpRoomSec" class="select" style="font-size:12.5px;">
+                          <option value="15">15 giây</option>
+                          <option value="20" selected>20 giây</option>
+                          <option value="30">30 giây</option>
+                        </select>
+                      </div>
+                      <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;padding-top:18px;">
+                        <input type="checkbox" id="pvpRoomShuffle" checked style="accent-color:var(--accent);"> Xáo trộn A–D
+                      </label>
+                    </div>
+                    <button class="btn btn-primary" onclick="createOnlinePvpRoom()">✨ Tạo phòng lấy mã PIN 5 số</button>
+                  </div>
+
+                  <!-- GUEST JOIN ROOM -->
+                  <div class="card-sm" style="background:var(--card-inner);border:1.5px solid rgba(236,72,153,0.4);display:flex;flex-direction:column;gap:10px;justify-content:space-between;">
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                      <div style="font-weight:900;color:var(--accent-2);font-size:14.5px;">🔑 Vào phòng của bạn bè</div>
+                      <p class="subtext" style="line-height:1.55;">Nhập <b>mã PIN 5 chữ số</b> do chủ phòng gửi (hoặc bấm trực tiếp link mời có <code>?pin=...</code>).</p>
+                      <input id="pvpJoinCodeInput" class="input" inputmode="numeric" maxlength="5" placeholder="Nhập PIN 5 số (VD: 48291)" style="font-size:18px;font-weight:900;letter-spacing:4px;text-align:center;">
+                      <button class="btn btn-success" onclick="joinOnlinePvpRoom()">🚀 Kết nối & Vào phòng</button>
+                      <div id="pvpGuestStatus" class="subtext" style="font-weight:700;min-height:18px;"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--glass-border);">
+                      <span class="subtext" style="font-size:11px;">🌐 Hỗ trợ kết nối xuyên mạng STUN/TURN</span>
+                      <button class="btn btn-glass btn-sm" style="padding:4px 8px;font-size:11px;" onclick="configurePvpTurn()">⚙️ TURN</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ACTIVE ONLINE ROOM WAITING LOBBY -->
+                <div id="pvpOnlineWaitingLobby" style="display:none;flex-direction:column;gap:14px;">
+                  <div class="room-pin-box">
+                    <div class="subtext" style="font-weight:800;text-transform:uppercase;">🔑 Mã PIN Phòng Solo</div>
+                    <div id="pvpRoomCodeText" class="room-pin-code">-----</div>
+                    <div id="pvpRoomMetaSummary" class="subtext" style="margin-bottom:10px;"></div>
+                    <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+                      <button class="btn btn-primary btn-sm" onclick="copyPvpInviteLink()">📋 Copy link mời bạn bè</button>
+                      <button class="btn btn-glass btn-sm" onclick="leaveOnlinePvpRoom()">🚪 Rời phòng</button>
+                    </div>
+                  </div>
+
+                  <div class="room-vs-cards">
+                    <div class="room-slot ready" id="lobbySlot1">
+                      <span class="pvp-tag p1">P1 • CHỦ PHÒNG</span>
+                      <canvas id="lobbyCv1" class="shop-pixel-preview" width="96" height="96"></canvas>
+                      <div id="lobbyP1Name" style="font-weight:900;font-size:15px;">Chủ phòng</div>
+                      <div id="lobbyP1Skill" class="subtext" style="font-size:11.5px;">Dash Slash</div>
+                    </div>
+
+                    <div class="vs-circle" style="margin:0 auto;">VS</div>
+
+                    <div class="room-slot waiting" id="lobbySlot2">
+                      <span class="pvp-tag p2">P2 • ĐỐI THỦ</span>
+                      <canvas id="lobbyCv2" class="shop-pixel-preview" width="96" height="96"></canvas>
+                      <div id="lobbyP2Name" style="font-weight:900;font-size:15px;">⏳ Đang chờ bạn bè...</div>
+                      <div id="lobbyP2Skill" class="subtext" style="font-size:11.5px;">Gửi mã PIN hoặc link mời</div>
+                    </div>
+                  </div>
+
+                  <div id="pvpLobbyActionRow" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                    <button id="btnHostLaunchOnline" class="btn btn-success" disabled onclick="hostStartOnlineMatch()">⚔️ BẮT ĐẦU COMBAT 1v1!</button>
+                    <div id="pvpGuestWaitMsg" class="subtext" style="display:none;font-weight:800;font-size:13.5px;color:var(--accent);">✅ Đã sẵn sàng! Chờ chủ phòng bấm Bắt đầu...</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LOCAL CONFIG (SPLIT-SCREEN / BOT AI) -->
+              <div id="pvpLocalWrap" style="display:none;flex-direction:column;gap:14px;">
+                <div class="grid-2">
+                  <div class="card-sm" style="background:var(--card-inner);border:1.5px solid rgba(14,165,233,0.4);">
+                    <div style="font-weight:900;color:#0284c7;margin-bottom:8px;">🔵 NGƯỜI CHƠI 1 (P1 — Bên Trái)</div>
+                    <input id="pvpP1Name" class="input" placeholder="Tên P1..." style="margin-bottom:8px;">
+                    <select id="pvpP1SkinSelect" class="select" style="padding:7px 10px;font-size:12.5px;"></select>
+                    <div class="subtext" style="font-size:11.5px;margin-top:6px;">Phím tắt: <b>1, 2, 3, 4</b> (hoặc A, S, D, F)</div>
+                  </div>
+
+                  <div class="card-sm" style="background:var(--card-inner);border:1.5px solid rgba(244,63,94,0.4);">
+                    <div style="font-weight:900;color:#e11d48;margin-bottom:8px;">🔴 NGƯỜI CHƠI 2 (P2 — Bên Phải)</div>
+                    <input id="pvpP2Name" class="input" value="GALE (Bạn)" placeholder="Tên P2..." style="margin-bottom:8px;">
+                    <select id="pvpP2Skin" class="select" style="padding:7px 10px;font-size:12.5px;"></select>
+                    <div id="pvpBotDiffWrap" style="display:none;margin-top:8px;">
+                      <select id="pvpBotDiff" class="select" style="padding:7px 10px;font-size:12.5px;">
+                        <option value="easy">🤖 Độ khó Bot: Dễ (8s / câu)</option>
+                        <option value="normal" selected>🤖 Độ khó Bot: Vừa (5.5s / câu)</option>
+                        <option value="hard">🤖 Độ khó Bot: Cao thủ (3.5s / câu)</option>
+                      </select>
+                    </div>
+                    <div id="pvpP2KeyHint" class="subtext" style="font-size:11.5px;margin-top:6px;">Phím tắt: <b>7, 8, 9, 0</b> (hoặc J, K, L, ;)</div>
+                  </div>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                  <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;">
+                    <input type="checkbox" id="pvpAllSubjects"> Trộn câu hỏi từ tất cả các môn học
+                  </label>
+                  <button id="btnStartPvpMatch" class="btn btn-primary" onclick="startPvpMatch()">⚔️ BẮT ĐẦU TRẬN ĐẤU!</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ACTIVE PVP BATTLE ARENA -->
+            <div id="pvpMatchBox" style="display:none;">
+              <!-- TOP FIGHTING STAGE -->
+              <div id="pvpStage" class="pvp-stage">
+                <div class="pvp-hud">
+                  <!-- P1 HUD -->
+                  <div class="pvp-player-hud p1">
+                    <div class="pvp-name-row">
+                      <span class="pvp-tag p1">P1</span>
+                      <span id="pvpHudP1Name">Người chơi 1</span>
+                      <span id="pvpP1Block" class="shield-badge">🛡️ BLOCK</span>
+                    </div>
+                    <div class="pvp-hp-bar"><div id="pvpP1HpFill" class="pvp-hp-fill p1" style="width:100%"></div></div>
+                    <div class="pvp-sub-bars">
+                      <span id="pvpP1HpText">1000 / 1000 HP</span>
+                      <span style="color:#f59e0b;">⚡ Limit Break: <b id="pvpP1UltiText">0/5</b></span>
+                    </div>
+                  </div>
+
+                  <div class="vs-circle">VS</div>
+
+                  <!-- P2 HUD -->
+                  <div class="pvp-player-hud p2">
+                    <div class="pvp-name-row">
+                      <span class="pvp-tag p2">P2</span>
+                      <span id="pvpHudP2Name">Người chơi 2</span>
+                      <span id="pvpP2Block" class="shield-badge">🛡️ BLOCK</span>
+                    </div>
+                    <div class="pvp-hp-bar"><div id="pvpP2HpFill" class="pvp-hp-fill p2" style="width:100%"></div></div>
+                    <div class="pvp-sub-bars">
+                      <span id="pvpP2HpText">1000 / 1000 HP</span>
+                      <span style="color:#f59e0b;">⚡ Limit Break: <b id="pvpP2UltiText">0/5</b></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- PIXELFX PROCEDURAL ARENA -->
+                <div class="pfx-canvas-wrap" id="pvpCanvasWrap">
+                  <canvas id="pvpPfxCanvas" class="pfx-canvas" width="320" height="180"></canvas>
+                  <div class="pfx-engine-badge" id="pvpEngineBadge">⏳ Đang kiểm tra pixelfx...</div>
+                  <div class="pvp-center-fx">
+                    <div id="pvpHitBanner" class="hit-banner">1 HIT!</div>
+                  </div>
+                  <div id="pvpBlockBanner" class="pvp-block-banner">🛡️ BLOCK • CHẶN 1 ĐÒN</div>
+                  <div class="pfx-skill-tag" id="pvpP1SkillTag">🔵 P1: Dash Slash</div>
+                  <div class="pfx-skill-tag right" id="pvpP2SkillTag">🔴 P2: Sakura Nova</div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--text-sub);">
+                  <span id="pvpMatchModeLbl">🌐 Chế độ: Phòng Solo Online</span>
+                  <button class="btn btn-glass btn-sm" style="padding:4px 10px;font-size:11px;" onclick="exitPvpMatch()">🏳️ Thoát trận</button>
+                </div>
+              </div>
+
+              <!-- ONLINE RACE MODE TIMER & ROUND REVEAL -->
+              <div id="pvpRaceBar" class="pvp-race-bar">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
+                  <span id="pvpRaceRoundLbl">⚔️ Lượt 1 • Đua tốc độ ra đòn</span>
+                  <span id="pvpRaceStatusLbl" style="color:var(--accent);">Chọn đáp án nhanh để tấn công trước!</span>
+                  <span style="color:var(--danger);">⏱ <b id="pvpRaceSec">20</b>s</span>
+                </div>
+                <div class="pvp-race-track"><div id="pvpRaceFill" class="pvp-race-fill" style="width:100%"></div></div>
+              </div>
+
+              <div id="pvpRoundReveal" class="pvp-round-reveal">
+                <div id="pvpRevealTitle" style="font-size:16px;font-weight:900;"></div>
+                <div id="pvpRevealDetail" class="subtext" style="margin-top:4px;font-size:13px;color:var(--text-main);"></div>
+              </div>
+
+              <!-- BOTTOM SPLIT-SCREEN / ONLINE QUIZ PANELS -->
+              <div id="pvpPanelsWrap" class="pvp-split-grid">
+                <!-- P1 PANEL -->
+                <div id="pvpPanel1" class="pvp-panel p1-panel">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="pvp-tag p1" id="pvpP1PanelBadge">P1 • Trả lời nhanh</span>
+                    <span id="pvpP1Stats" class="subtext" style="font-size:11px;font-weight:700;">Đúng: 0 • Chuỗi: 0</span>
+                  </div>
+                  <div id="pvpP1QText" class="pvp-q-title">Câu hỏi P1...</div>
+                  <div id="pvpP1Opts" class="pvp-opts"></div>
+                </div>
+
+                <!-- P2 PANEL -->
+                <div id="pvpPanel2" class="pvp-panel p2-panel">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="pvp-tag p2" id="pvpP2PanelBadge">P2 • Trả lời nhanh</span>
+                    <span id="pvpP2Stats" class="subtext" style="font-size:11px;font-weight:700;">Đúng: 0 • Chuỗi: 0</span>
+                  </div>
+                  <div id="pvpP2QText" class="pvp-q-title">Câu hỏi P2...</div>
+                  <div id="pvpP2Opts" class="pvp-opts"></div>
+                </div>
+              </div>
+
+              <!-- VICTORY / KO SCREEN -->
+              <div id="pvpVictoryBox" class="pvp-victory-box" style="display:none;">
+                <div style="font-size:13px;font-weight:900;letter-spacing:1.5px;color:#e11d48;text-transform:uppercase;">💥 KNOCKOUT!</div>
+                <h2 id="pvpWinnerTitle" style="font-size:30px;font-weight:900;margin:6px 0;">🏆 VICTORY — P1</h2>
+                <p id="pvpWinnerStats" class="subtext" style="font-size:14px;margin-bottom:18px;"></p>
+                <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                  <button id="btnPvpRematch" class="btn btn-primary" onclick="rematchPvp()">🔄 Tái đấu ngay</button>
+                  <button class="btn btn-glass" onclick="exitPvpMatch()">⚙️ Về sảnh phòng</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: LÝ THUYẾT (ACTIVE RECALL & SỔ TAY TRA CỨU)
+             ================================================================ -->
+        <section id="view-theory" class="view-section">
+          <div class="glass card">
+            <div class="section-head">
+              <div>
+                <h2 class="h2">📘 Kho Lý Thuyết & Active Recall</h2>
+                <p class="subtext">Tự hồi tưởng kiến thức trước khi mở đáp án chuẩn</p>
+              </div>
+              <div class="pill-tabs">
+                <button class="pill-tab active" id="thMode-recall" onclick="setTheoryMode('recall')">🧠 Luyện hồi tưởng</button>
+                <button class="pill-tab" id="thMode-book" onclick="setTheoryMode('book')">📑 Sổ tay tra cứu</button>
+              </div>
+            </div>
+
+            <div id="theoryRecallBox">
+              <div class="q-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span id="thTopic" class="stat-pill pill-lv" style="font-size:11px;">Chuyên đề</span>
+                  <span id="thCounter" class="stat-pill" style="font-size:11px;">1 / 1</span>
+                </div>
+                <div id="thQuestion" class="q-text"></div>
+              </div>
+
+              <div id="thDraftWrap">
+                <textarea id="thDraft" class="textarea" rows="3" placeholder="Gõ nháp các ý chính bạn nhớ được (không bắt buộc)..."></textarea>
+                <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+                  <button class="btn btn-primary" onclick="revealTheory()">👁️ Mở đáp án chuẩn</button>
+                </div>
+              </div>
+
+              <div id="thAnswerWrap" style="display:none;margin-top:12px;">
+                <div class="grid-2">
+                  <div class="card-sm" style="background:var(--card-inner);border:1px solid var(--glass-border);">
+                    <div style="font-size:11.5px;font-weight:800;color:var(--text-sub);margin-bottom:6px;">📝 PHẦN BẠN TỰ NHỚ</div>
+                    <div id="thUserCompare" style="font-size:13.5px;font-style:italic;line-height:1.55;"></div>
+                  </div>
+                  <div class="card-sm" style="background:var(--success-bg);border:1px solid rgba(16,185,129,0.35);">
+                    <div style="font-size:11.5px;font-weight:800;color:var(--success);margin-bottom:6px;">✅ ĐÁP ÁN LÝ THUYẾT CHUẨN</div>
+                    <div id="thStandardAns" style="font-size:13.5px;font-weight:600;line-height:1.6;"></div>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-danger btn-sm" onclick="gradeTheory(false, 'guess')">❌ Quên (10p)</button>
+                    <button class="btn btn-warning btn-sm" onclick="gradeTheory(true, 'unsure')">🤔 Nhớ mang máng (1d)</button>
+                    <button class="btn btn-success btn-sm" onclick="gradeTheory(true, 'certain')">😎 Thuộc rõ (+10 Xu)</button>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn-glass btn-sm" onclick="moveTheory(-1)">⬅ Trước</button>
+                    <button class="btn btn-primary btn-sm" onclick="moveTheory(1)">Tiếp ➔</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="theoryBookBox" style="display:none;flex-direction:column;gap:12px;"></div>
+            <div id="theoryEmpty" style="display:none;text-align:center;padding:38px 16px;">
+              <div style="font-size:42px;">📘</div>
+              <p class="subtext" style="margin:8px 0 14px;">Môn này chưa có câu hỏi lý thuyết nào.</p>
+              <button class="btn btn-primary btn-sm" onclick="switchView('bank')">➕ Thêm câu lý thuyết</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 5: FLASHCARD 3D
+             ================================================================ -->
+        <section id="view-flashcard" class="view-section">
+          <div class="glass card" style="max-width:740px;margin:0 auto;">
+            <div class="section-head">
+              <div class="pill-tabs">
+                <button class="pill-tab active" id="fcTab-all" onclick="setFcFilter('all')">Tất cả</button>
+                <button class="pill-tab" id="fcTab-theory" onclick="setFcFilter('theory')">Lý thuyết</button>
+                <button class="pill-tab" id="fcTab-star" onclick="setFcFilter('star')">⭐ Đánh dấu</button>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-glass btn-sm" onclick="shuffleFc()">🔀 Trộn thẻ</button>
+                <span id="fcCounter" class="stat-pill">0 / 0</span>
+              </div>
+            </div>
+
+            <div class="fc-scene" onclick="flipFc()">
+              <div id="fcInner" class="fc-inner">
+                <div class="fc-face glass-strong">
+                  <div class="subtext" style="font-weight:800;font-size:11px;">MẶT TRƯỚC — CÂU HỎI (BẤM ĐỂ LẬT)</div>
+                  <div id="fcFront" style="font-size:18px;font-weight:800;line-height:1.5;margin:auto 0;"></div>
+                  <div style="font-size:12px;color:var(--accent);font-weight:700;">↻ Chạm vào thẻ để xem đáp án</div>
+                </div>
+                <div class="fc-face fc-back glass-strong">
+                  <div style="font-weight:800;font-size:11px;color:var(--accent);">MẶT SAU — ĐÁP ÁN & GIẢI THÍCH</div>
+                  <div style="margin:auto 0;overflow-y:auto;max-height:200px;">
+                    <div id="fcBackAns" style="font-size:17px;font-weight:900;color:var(--success);margin-bottom:8px;"></div>
+                    <div id="fcBackExp" class="subtext" style="font-size:13.5px;color:var(--text-main);line-height:1.55;"></div>
+                  </div>
+                  <div class="subtext" style="font-size:11.5px;">Chọn mức độ nhớ bên dưới để cập nhật SM-2</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-glass btn-sm" onclick="moveFc(-1)">⬅ Trước</button>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-danger btn-sm" onclick="rateFc(false)">❌ Quên</button>
+                <button class="btn btn-success btn-sm" onclick="rateFc(true)">✅ Đã nhớ (+5 Xu)</button>
+              </div>
+              <button class="btn btn-glass btn-sm" onclick="moveFc(1)">Tiếp ➔</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 6: THI THỬ (MOCK EXAM)
+             ================================================================ -->
+        <section id="view-exam" class="view-section">
+          <div class="glass card">
+            <div class="section-head">
+              <div class="pill-tabs">
+                <button class="pill-tab active" id="exTab-setup" onclick="switchExamTab('setup')">⚙️ Cấu hình đề</button>
+                <button class="pill-tab" id="exTab-taking" onclick="switchExamTab('taking')">✍️ Phòng thi</button>
+                <button class="pill-tab" id="exTab-history" onclick="switchExamTab('history')">📜 Lịch sử (<span id="exHistCnt">0</span>)</button>
+              </div>
+              <div id="examClockBadge" class="stat-pill" style="display:none;color:var(--danger);">⏱ 15:00</div>
+            </div>
+
+            <!-- Setup -->
+            <div id="examSetupBox" style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px;">
+              <div>
+                <label class="subtext" style="font-weight:700;display:block;margin-bottom:6px;">Tên bài thi:</label>
+                <input id="exName" class="input" value="Bài Thi Thử Tổng Hợp">
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="subtext" style="font-weight:700;display:block;margin-bottom:6px;">Số lượng câu hỏi:</label>
+                  <input id="exCount" type="number" class="input" value="10" min="1" max="200">
+                </div>
+                <div>
+                  <label class="subtext" style="font-weight:700;display:block;margin-bottom:6px;">Thời gian (phút, 0 = ∞):</label>
+                  <input id="exMins" type="number" class="input" value="15" min="0" max="180">
+                </div>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="exAllSubs"> Lấy câu hỏi từ tất cả các môn học
+              </label>
+              <button class="btn btn-primary" onclick="startExam()">🚀 Bắt đầu làm bài thi</button>
+            </div>
+
+            <!-- Taking -->
+            <div id="examTakingBox" style="display:none;">
+              <div id="examResultBanner" style="display:none;padding:18px;border-radius:18px;background:var(--accent-soft);margin-bottom:16px;text-align:center;">
+                <div style="font-size:13px;font-weight:800;color:var(--accent);">KẾT QUẢ BÀI THI</div>
+                <div id="exResScore" style="font-size:32px;font-weight:900;margin:4px 0;">0.0 / 10</div>
+                <div id="exResMeta" class="subtext"></div>
+              </div>
+              <div id="examQuestionsList" style="display:flex;flex-direction:column;gap:14px;"></div>
+              <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px;">
+                <button id="btnSubmitExam" class="btn btn-success" onclick="submitExam()">📤 Nộp bài & Chấm điểm</button>
+                <button class="btn btn-glass" onclick="switchExamTab('setup')">⚙️ Tạo đề khác</button>
+              </div>
+            </div>
+
+            <!-- History -->
+            <div id="examHistoryBox" style="display:none;flex-direction:column;gap:10px;"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 7: NGÂN HÀNG ĐỀ (WORD .DOCX / .TXT / JSON / QUẢN LÝ)
+             ================================================================ -->
+        <section id="view-bank" class="view-section">
+          <div class="glass card">
+            <div class="section-head">
+              <div class="pill-tabs">
+                <button class="pill-tab active" id="bkTab-import" onclick="switchBankTab('import')">📤 Tải Word / Dán đề</button>
+                <button class="pill-tab" id="bkTab-list" onclick="switchBankTab('list')">🗂️ Danh sách câu hỏi</button>
+                <button class="pill-tab" id="bkTab-subjects" onclick="switchBankTab('subjects')">📚 Môn học</button>
+                <button class="pill-tab" id="bkTab-backup" onclick="switchBankTab('backup')">💾 Sao lưu JSON</button>
+              </div>
+            </div>
+
+            <!-- Import -->
+            <div id="bankImportBox" style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button class="pill-tab active" id="impKind-quiz" onclick="setImportKind('quiz')">📝 Nhập Trắc nghiệm (A/B/C/D)</button>
+                <button class="pill-tab" id="impKind-theory" onclick="setImportKind('theory')">📘 Nhập Lý thuyết (Câu hỏi / Lời giải)</button>
+                <label class="btn btn-glass btn-sm" style="margin-left:auto;cursor:pointer;">
+                  📄 Chọn file .docx / .txt
+                  <input type="file" accept=".docx,.txt" onchange="handleImportFile(event)" style="display:none;">
+                </label>
+              </div>
+              <textarea id="importTextarea" class="textarea" rows="8" placeholder="Câu 1. Nội dung câu hỏi?&#10;A. Đáp án A&#10;B. Đáp án B&#10;C. Đáp án C&#10;D. Đáp án D&#10;Đáp án: A&#10;Giải thích: Giải thích ngắn gọn..."></textarea>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <button class="btn btn-glass btn-sm" onclick="fillSampleImport()">+ Chèn mẫu chuẩn</button>
+                <button class="btn btn-primary" onclick="processImportText()">⚡ Kiểm tra & Nạp vào môn đang chọn</button>
+              </div>
+            </div>
+
+            <!-- List -->
+            <div id="bankListBox" style="display:none;flex-direction:column;gap:12px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="bankSearch" class="input" placeholder="🔍 Tìm kiếm câu hỏi..." oninput="renderBankList()" style="flex:1;min-width:180px;">
+                <button class="btn btn-success btn-sm" onclick="openAddQuestionModal()">➕ Thêm câu mới</button>
+              </div>
+              <div id="bankListContainer" style="display:flex;flex-direction:column;gap:10px;max-height:520px;overflow-y:auto;"></div>
+            </div>
+
+            <!-- Subjects -->
+            <div id="bankSubjectsBox" style="display:none;flex-direction:column;gap:12px;">
+              <div style="display:flex;gap:8px;">
+                <input id="newSubName" class="input" placeholder="Nhập tên môn học mới (VD: Tâm lý học giáo dục)...">
+                <button class="btn btn-primary" onclick="addSubject()">➕ Thêm môn</button>
+              </div>
+              <div id="subjectManageList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <!-- Backup -->
+            <div id="bankBackupBox" style="display:none;flex-direction:column;gap:14px;">
+              <p class="subtext" style="font-size:13.5px;line-height:1.6;">
+                Toàn bộ câu hỏi, tiến độ SM-2, Xu, Skin đã mở khóa và lịch sử thi được lưu an toàn ngay trên trình duyệt của bạn. Bạn có thể xuất ra file <b>.json</b> để mang sang máy khác hoặc chia sẻ cho bạn bè.
+              </p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-success" onclick="exportBackupJSON()">⬇️ Xuất sao lưu (.json)</button>
+                <label class="btn btn-glass" style="cursor:pointer;">
+                  📂 Khôi phục từ file (.json)
+                  <input type="file" accept=".json" onchange="importBackupJSON(event)" style="display:none;">
+                </label>
+                <button class="btn btn-glass" onclick="exportSubjectWord()">📄 Xuất môn hiện tại ra Word (.doc)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 8: KHO ĐỒ & CỬA HÀNG XU (SKIN CHIBI + KHUNG AVATAR + HIỆU ỨNG)
+             ================================================================ -->
+        <section id="view-shop" class="view-section">
+          <div class="glass card">
+            <div class="section-head">
+              <div>
+                <h2 class="h2">🎒 Kho Đồ & Cửa Hàng Học Tập</h2>
+                <p class="subtext">Dùng Xu kiếm được từ Ôn tập & Săn Boss để mở khóa Skin Chibi và Khung Avatar</p>
+              </div>
+              <div class="stat-pill pill-coin" style="font-size:14px;">🪙 Đang có: <span id="shopCoins">0</span> Xu</div>
+            </div>
+
+            <h3 style="font-size:14.5px;font-weight:800;margin-bottom:10px;">✨ Nhân vật Chibi (Dùng trong Săn Boss)</h3>
+            <div id="shopSkinsGrid" class="grid-4" style="margin-bottom:22px;"></div>
+
+            <h3 style="font-size:14.5px;font-weight:800;margin-bottom:10px;">🖼️ Khung Hào Quang Nhân Vật</h3>
+            <div id="shopFramesGrid" class="grid-4"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-nav glass-strong">
+    <button id="mnav-dashboard" onclick="switchView('dashboard')"><span>📊</span>Thống kê</button>
+    <button id="mnav-practice" onclick="switchView('practice')"><span>🎯</span>Ôn tập</button>
+    <button id="mnav-boss" class="active" onclick="switchView('boss')"><span>⚔️</span>Săn Boss</button>
+    <button id="mnav-pvp" onclick="switchView('pvp')"><span>🥊</span>Đấu 1v1</button>
+    <button id="mnav-theory" onclick="switchView('theory')"><span>📘</span>Lý thuyết</button>
+    <button id="mnav-flashcard" onclick="switchView('flashcard')"><span>🗂️</span>Thẻ nhớ</button>
+    <button id="mnav-exam" onclick="switchView('exam')"><span>📝</span>Thi thử</button>
+    <button id="mnav-bank" onclick="switchView('bank')"><span>📤</span>Kho đề</button>
+    <button id="mnav-shop" onclick="switchView('shop')"><span>🎒</span>Kho đồ</button>
+  </nav>
+
+  <!-- FLOATING MINI MUSIC PLAYER (LOFI CHILL + NHẠC TRẺ YOUTUBE + OFFLINE MP3/AMBIENT) -->
+  <div id="musicWidget" class="music-fab glass-strong">
+    <button class="music-collapsed-btn" onclick="toggleMusicCollapse()">
+      <span id="musicMiniIcon">🎧</span>
+      <span id="musicMiniTitle" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Lofi Chill</span>
+    </button>
+
+    <div class="music-expanded">
+      <div class="music-top">
+        <div id="musicCover" class="music-cover">🎧</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:10.5px;font-weight:800;color:var(--accent);text-transform:uppercase;" id="musicSourceTag">Lofi Chill & Nhạc Trẻ</div>
+          <div id="musicTrackTitle" style="font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Lofi Hip Hop Radio — Beats to Study</div>
+          <div id="musicStatusSub" class="subtext" style="font-size:11px;">Sẵn sàng phát</div>
+        </div>
+        <button class="icon-btn" style="width:28px;height:28px;font-size:12px;" onclick="toggleMusicCollapse()" title="Thu gọn">─</button>
+      </div>
+
+      <div id="ytEmbedWrap" class="yt-embed-wrap"></div>
+      <div class="music-controls" id="nativeMusicControls">
+        <button class="music-btn" onclick="prevMusicTrack()" title="Bài trước">⏮</button>
+        <button class="music-btn play" id="btnMusicPlay" onclick="toggleMusicPlay()" title="Phát / Tạm dừng">▶</button>
+        <button class="music-btn" onclick="nextMusicTrack()" title="Bài tiếp">⏭</button>
+        <input id="musicVolSlider" type="range" min="0" max="100" value="65" oninput="setMusicVolume(this.value)" style="flex:1;accent-color:var(--accent);cursor:pointer;">
+      </div>
+
+      <div style="display:flex;gap:6px;">
+        <select id="musicPlaylistSelect" class="select" style="padding:6px 10px;font-size:11.5px;font-weight:700;flex:1;" onchange="selectPresetTrack(this.value)"></select>
+        <button class="btn btn-glass btn-sm" style="padding:6px 9px;font-size:11.5px;" onclick="openYtLinkPrompt()" title="Dán link YouTube yêu thích">🔗 YT</button>
+        <label class="btn btn-glass btn-sm" style="padding:6px 9px;font-size:11.5px;cursor:pointer;" title="Chọn nhạc MP3 từ máy (Offline)">
+          📂
+          <input type="file" accept="audio/*" onchange="loadLocalAudioFile(event)" style="display:none;">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD QUESTION -->
+  <div id="addQModal" class="modal-overlay" onclick="if(event.target===this)closeAddQModal()">
+    <div class="modal-box glass-strong" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:16px;font-weight:900;">➕ Thêm Câu Hỏi Mới</h3>
+        <button class="icon-btn" onclick="closeAddQModal()">✕</button>
+      </div>
+      <select id="mqKind" class="select" onchange="toggleMqKind()">
+        <option value="quiz">📝 Trắc nghiệm (A, B, C, D)</option>
+        <option value="theory">📘 Lý thuyết (Active Recall)</option>
+      </select>
+      <input id="mqTopic" class="input" placeholder="Chuyên đề / Chương (VD: Chương 1)">
+      <textarea id="mqQuestion" class="textarea" rows="2" placeholder="Nội dung câu hỏi..."></textarea>
+      <div id="mqQuizFields" style="display:flex;flex-direction:column;gap:8px;">
+        <input id="mqA" class="input" placeholder="Phương án A">
+        <input id="mqB" class="input" placeholder="Phương án B">
+        <input id="mqC" class="input" placeholder="Phương án C">
+        <input id="mqD" class="input" placeholder="Phương án D">
+        <select id="mqAns" class="select">
+          <option value="A">Đáp án đúng: A</option>
+          <option value="B">Đáp án đúng: B</option>
+          <option value="C">Đáp án đúng: C</option>
+          <option value="D">Đáp án đúng: D</option>
+        </select>
+      </div>
+      <div id="mqTheoryFields" style="display:none;">
+        <textarea id="mqTheoryAns" class="textarea" rows="3" placeholder="Đáp án lý thuyết chuẩn..."></textarea>
+      </div>
+      <input id="mqExp" class="input" placeholder="Giải thích mở rộng (tùy chọn)">
+      <button class="btn btn-primary" onclick="saveNewQuestion()">💾 Lưu câu hỏi</button>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS -->
+  <div id="settingsModal" class="modal-overlay" onclick="if(event.target===this)closeSettingsModal()">
+    <div class="modal-box glass-strong" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:16px;font-weight:900;">⚙️ Cài Đặt Cá Nhân</h3>
+        <button class="icon-btn" onclick="closeSettingsModal()">✕</button>
+      </div>
+      <div>
+        <label class="subtext" style="font-weight:700;display:block;margin-bottom:5px;">Tên hiển thị của bạn:</label>
+        <input id="setPlayerName" class="input" placeholder="Nhập tên của bạn...">
+      </div>
+      <label style="display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:700;">
+        <span>🔊 Hiệu ứng âm thanh Đúng / Sai</span>
+        <input type="checkbox" id="setSfx" style="width:18px;height:18px;accent-color:var(--accent);">
+      </label>
+      <div>
+        <label class="subtext" style="font-weight:700;display:block;margin-bottom:5px;">Thời gian Pomodoro (phút):</label>
+        <input id="setPomoMins" type="number" class="input" min="5" max="90" value="25">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+        <button class="btn btn-glass" onclick="closeSettingsModal()">Hủy</button>
+        <button class="btn btn-primary" onclick="saveSettingsModal()">💾 Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+
+  <script src="pixelfx-bundle.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
